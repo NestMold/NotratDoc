@@ -135,7 +135,7 @@ node scripts/plugin-panel-check.mjs --list tool-output.txt
 | --- | --- |
 | 单文件包（`~/.notrat/plugins/<id>.json`） | 覆盖文件即热更新 |
 | 目录包的 `manifest.json`（贡献声明、标题、位置……） | 覆盖文件即热更新，不用重启应用 |
-| 目录包里的面板源码 `panels/*.tsx` | 需要触发一次重读：把 `manifest.json` 重新保存一次，或在插件卡片上「重载」 |
+| 目录包里的面板源码 `panels/*.tsx` | 点插件卡片的「重载」即可：会重新读盘，`sourceFile` 指向的真文件优先（manifest 里残留的旧内联 `source` 不再挡路，历史冻结包会自愈） |
 | 编辑器源码 `editor/*.tsx` | 同上；若改完毫无反应，先检查 `manifest.json` 里是不是被写入了一份内联的 `source`（见 [编辑器与组件扩展](/plugin-dev/editor)） |
 | 插件的 MCP 服务器脚本 | 脚本是子进程，改文件不会自动重启，在插件卡片上「禁用 → 启用」 |
 | 插件设置里的值 | 自动重启该插件的服务器（1 秒防抖），新的 env 随之生效 |

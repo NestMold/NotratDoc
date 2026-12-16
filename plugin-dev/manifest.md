@@ -108,7 +108,8 @@ Activity Gauge
 | `fileTreeMenus` | 文件树右键菜单项 | `id`、`label`、`extensions[]`、`uiKey`/`tool` | [面板与界面扩展](/plugin-dev/panels) |
 | `toolHooks` | 工具调用前后的钩子（pre 可拦截） | `id`、`on`、`toolPattern`、`tool` | [插件里的 MCP 服务器](/plugin-dev/mcp-servers) |
 | `slots` | 命名插槽：声明一块容器，允许别的插件把面板放进来 | `id`、`location`、`accepts` | [面板与界面扩展](/plugin-dev/panels) |
-| `domHooks` | 受控 DOM 钩子：样式级微调，选择器与属性都受限、可一键还原 | `id`、`selector`、`type`、`value` | [面板与界面扩展](/plugin-dev/panels) |
+| `domHooks` | 受控 DOM 钩子：样式级微调，默认选择器与属性都受限、可一键还原；用户开启「高级自定义」后可用任意选择器/属性做整页换皮 | `id`、`selector`、`type`、`value` | [面板与界面扩展](/plugin-dev/panels) · [主题与皮肤](/plugin-dev/theme) |
+| `themes` | 主题（皮肤）贡献：追加到 设置 → 外观 → 全部主题，选中即套用；可带卡面图与 light/dark token | `id`、`name`、`preview`/`previewFile`、`light`、`dark` | [主题与皮肤](/plugin-dev/theme) |
 | `permissions` | 权限声明：装机可见，宿主能执行的部分按声明收口 | `network`、`filesystem`、`dom`、`clipboard` | [面板与界面扩展](/plugin-dev/panels) |
 
 ::: tip `diy` 不在 `contributions` 里

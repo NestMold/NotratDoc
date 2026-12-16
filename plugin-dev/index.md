@@ -8,7 +8,7 @@ Notrat 的插件不改动应用本体，只是往界面里加面板、往对话�
 
 - **声明**（`manifest.json` 或单文件 `<id>.json`）：面板放哪、命令叫什么、哪些扩展名的文件归你管、要不要注入提示词，都在这里写。
 - **执行**（MCP 服务器子进程）：插件的逻辑跑在这里，用 stdio 上的 JSON-RPC 暴露工具。这是插件的沙箱，也是重活的落点。
-- **界面**（TSX 组件）：面板与编辑器的界面代码经过编译与门禁后由宿主渲染，拿不到 Node 能力，只能用白名单里的几个模块。
+- **界面**（TSX 组件）：面板与编辑器的界面代码经过编译与门禁后由宿主渲染，没有 Node `require`，只能用白名单里的模块；但 `window.electronAPI`（文件 / 终端 / 网络 / 连接器）是暴露的。
 
 三者组合起来就是一个可分发的插件包，可以只放在自己机器上，也可以发布到插件市场。
 
@@ -34,6 +34,7 @@ Notrat 的插件不改动应用本体，只是往界面里加面板、往对话�
 | 消息渲染器 | `contributions.renderers[]` | [面板与界面扩展](/plugin-dev/panels) |
 | 文件树右键菜单 | `contributions.fileTreeMenus[]` | [面板与界面扩展](/plugin-dev/panels) |
 | 组件覆盖 / 槽位覆盖（v1 兼容） | `diy.overrides`、`diy.slotOverrides` | [编辑器与组件扩展](/plugin-dev/editor) |
+| 皮肤 / 整页换皮 | `domHooks`（默认受限；用户开「高级自定义」后可任意选择器/属性）、`themes`（声明式主题卡）、面板自注入 `<style>` | [主题与皮肤](/plugin-dev/theme) |
 
 除界面以外，插件还能复用宿主已有的能力：用户配置好的 AI 服务商、已经注册的 MCP 连接器（含 Notrat 内置的那些）、技能库，以及一个不暴露账号信息的插件作用域身份。这几条通路见 [面板与界面扩展](/plugin-dev/panels) 与 [插件里的 MCP 服务器](/plugin-dev/mcp-servers) 中的说明。
 
@@ -51,7 +52,8 @@ Notrat 的插件不改动应用本体，只是往界面里加面板、往对话�
 **不能做的：**
 
 - **不能在渲染进程或主进程里跑任意代码。** 界面代码只有一条入口：经 `component:compile` 编译（esbuild + 黑名单）和 `withOverride` 求值；插件逻辑请放进 MCP 服务器子进程。
-- **只能使用白名单模块。** 面板和编辑器组件的运行环境提供 7 个模块：`react`、`react-dom`、`lucide-react`、`@/utils/cn`、`@/store`、`@/store/slices/componentOverride`、`@/utils/tokenEstimate`。可以写 `import`（编译后会变成宿主的 `require`），白名单外报错。`React` 另有位置形参注入，直接引用即可。
+- **只能使用白名单模块。** 面板和编辑器组件的运行环境提供这些模块：`react`、`react-dom`、`lucide-react`、`@notrat/plugin-ui`（含 `@/plugin-ui`、`@/components/ui/*`、`@/lib/utils` 兼容路径）、`@/utils/cn`、`@/store`、`@/store/slices/componentOverride`、`@/utils/tokenEstimate`。可以写 `import`（编译后会变成宿主的 `require`），白名单外报错（`three` 这类第三方库要随源码打包）。`React` 另有位置形参注入，直接引用即可。没有 Node `require`，但 `window.electronAPI` 的文件 / 终端 / 网络 / 连接器门面可用。
+- **默认不能任意注入 DOM / CSS。** 外观微调走 `domHooks`（槽位选择器 + 属性白名单）；用户先在 设置 → 开发者 → DIY 打开「开发者模式」，再开「完全自定义」后，插件 `domHooks` 才接受任意选择器 / 属性。组件黑名单始终锁定。
 - **不能覆盖认证、权限、订阅等级、强制更新相关的组件。** 这些在编译门禁的黑名单里，命中直接拒绝编译。
 - **不能读会话令牌。** `electronAPI.notratAuth` 不是插件契约，读取或外传会话令牌属于上架红线；需要用户身份请走插件作用域身份。
 - **不能绕过套餐门禁。** 部分内置能力（如 `builtin-channel`、`builtin-evolution`）是 Pro 专属，被拦截时面板会拿到结构化的 `tier_required` 错误。正确做法是提示用户升级并降级，不是屏蔽错误。
@@ -107,7 +109,7 @@ Notrat 的插件不改动应用本体，只是往界面里加面板、往对话�
 4. [插件里的 MCP 服务器](/plugin-dev/mcp-servers)：工具怎么暴露、环境变量与占位符、多窗口的 `workspace` 参数。
 5. [编辑器与组件扩展](/plugin-dev/editor)：接管文件、多模式切换、大纲对接、组件覆盖。
 6. [调试与日志](/plugin-dev/debug)：日志三落点、离线校验面板、常见错误对照表。
-7. [打包与发布](/plugin-dev/publish)：两种包形态、版本号规则、官方审核与社区 topic 上架。
+7. [打包与发布](/plugin-dev/publish)：两种包形态、版本号规则、社区 topic 自动收录（官方货架不接收第三方上架）。
 
 ## 参考实现
 
@@ -116,7 +118,7 @@ Notrat 的插件不改动应用本体，只是往界面里加面板、往对话�
 | 位置 | 内容 |
 | --- | --- |
 | `examples/plugins/notrat-todo-plugin/` | 完整示例（MCP 服务器 + 命令 + 提示词 + 设置 + 渲染器 + 面板 + 多个 UI 位置 + 工具钩子） |
-| `src/skills/plugin-developer/SKILL.md` | 内置技能：让 AI 按流程直接写插件，也含打包与上架（见 [打包与发布](/plugin-dev/publish)） |
+| `src/skills/plugin-developer/SKILL.md` | 内置技能：让 AI 按流程直接写插件，也含打包与分发（见 [打包与发布](/plugin-dev/publish)） |
 
 ::: tip 示例是「取样展示」，不是推荐做法
 那份 todo 示例把全部贡献面都铺了一遍，是为了让你一次看到每样长什么样。**一个功能只做一个位置**——同一个面板同时出现在输入框上方、消息区、右侧停靠栏、活动栏，用户得一个个去关。位置由用户要哪个做哪个，而且每个面板他随时能在右键「面板位置」里自己调（可多选）。
